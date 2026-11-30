@@ -31,9 +31,11 @@ import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
+import java.awt.Insets;
 import java.awt.RenderingHints;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
+import java.util.ArrayList;
 import java.util.List;
 
 import static calculator.ui.Theme.*;
@@ -53,6 +55,7 @@ public class CalculatorFrame extends JFrame {
     private Mode currentMode = Mode.STANDARD;
     private AngleButton degButton;
     private AngleButton radButton;
+    private final List<JButton> memoryButtons = new ArrayList<JButton>();
 
     public CalculatorFrame() {
         setTitle("计算器");
@@ -177,10 +180,11 @@ public class CalculatorFrame extends JFrame {
         panel.setBackground(BG);
         panel.setBorder(BorderFactory.createEmptyBorder(0, 12, 6, 12));
 
-        String[] labels = {"MC", "MR", "M+", "M-", "MS", "M▾"};
+        String[] labels = {"MC", "MR", "M+", "M-", "MS", "M▼"};
         for (final String label : labels) {
             JButton memoryButton = new JButton(label);
             memoryButton.setPreferredSize(new Dimension(40, 24));
+            memoryButton.setMargin(new Insets(0, 0, 0, 0));
             memoryButton.setFont(Theme.uiFont(Font.PLAIN, 12));
             memoryButton.setForeground(MUTED);
             memoryButton.setContentAreaFilled(false);
@@ -188,15 +192,29 @@ public class CalculatorFrame extends JFrame {
             memoryButton.setFocusPainted(false);
             memoryButton.setOpaque(false);
             memoryButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            memoryButton.putClientProperty("memCommand", label);
             memoryButton.addActionListener(new java.awt.event.ActionListener() {
                 @Override
                 public void actionPerformed(ActionEvent e) {
                     handleCommand(label);
                 }
             });
+            memoryButtons.add(memoryButton);
             panel.add(memoryButton);
         }
         return panel;
+    }
+
+    private void refreshMemoryButtons() {
+        boolean hasMemory = engine.hasMemory();
+        for (JButton button : memoryButtons) {
+            String label = (String) button.getClientProperty("memCommand");
+            if ("M+".equals(label) || "MS".equals(label)) {
+                button.setForeground(TEXT);
+            } else {
+                button.setForeground(hasMemory ? TEXT : MUTED);
+            }
+        }
     }
 
     private JPanel createKeypad() {
@@ -245,6 +263,7 @@ public class CalculatorFrame extends JFrame {
 
         JPanel right = new JPanel(new BorderLayout());
         right.setBackground(BG);
+        right.add(createMemoryPanel(), BorderLayout.NORTH);
         right.add(createKeypad(), BorderLayout.CENTER);
 
         panel.add(createFunctionPanel(), BorderLayout.WEST);
@@ -353,7 +372,7 @@ public class CalculatorFrame extends JFrame {
             engine.memorySubtract();
         } else if ("MS".equals(command)) {
             engine.memoryStore();
-        } else if ("M▾".equals(command)) {
+        } else if ("M▼".equals(command) || "M▾".equals(command)) {
             showMemoryMenu(resultLabel);
         } else if (".".equals(command)) {
             engine.inputDecimalPoint();
@@ -410,6 +429,7 @@ public class CalculatorFrame extends JFrame {
         if (radButton != null) {
             radButton.setActive(engine.getAngleMode() == AngleMode.RAD);
         }
+        refreshMemoryButtons();
     }
 
     private void bindKeyboard() {
